@@ -1,0 +1,205 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER55
+  PROVIDER
+  ADMIN
+}
+
+enum ActivityMode {
+  PRESENTIAL
+  VIRTUAL
+  HYBRID
+}
+
+enum ActivityVisibility {
+  PUBLIC
+  PRIVATE
+}
+
+enum RegistrationStatus {
+  REGISTERED
+  CANCELLED
+  WAITLIST
+}
+
+enum ReactionType {
+  LIKE
+  LOVE
+  APPLAUSE
+  INSIGHTFUL
+}
+
+model User {
+  id                      String                 @id @default(uuid())
+  email                   String                 @unique
+  passwordHash            String
+  role                    Role                   @default(USER55)
+  fullName                String
+  photoUrl                String?
+  ageRange                String?
+  city                    String?
+  interests               String[]               @default([])
+  bio                     String?
+  isActive                Boolean                @default(true)
+  createdAt               DateTime               @default(now())
+  updatedAt               DateTime               @updatedAt
+  providerProfile         ProviderProfile?
+  activitiesCreated       Activity[]             @relation("OrganizerActivities")
+  registrations           ActivityRegistration[]
+  posts                   Post[]
+  comments                Comment[]
+  reactions               Reaction[]
+  recommendationsSent     Recommendation[]       @relation("RecommendationsSent")
+  recommendationsReceived Recommendation[]       @relation("RecommendationsReceived")
+  agendaItems             AgendaItem[]
+  notifications           Notification[]
+  passwordResetTokens     PasswordResetToken[]
+}
+
+model ProviderProfile {
+  id               String @id @default(uuid())
+  userId           String @unique
+  organizationName String
+  description      String?
+  phone            String?
+  website          String?
+  verified         Boolean @default(false)
+  user             User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Category {
+  id          String     @id @default(uuid())
+  name        String     @unique
+  description String?
+  isActive    Boolean    @default(true)
+  activities  Activity[]
+}
+
+model Activity {
+  id            String               @id @default(uuid())
+  title         String
+  description   String
+  city          String
+  startAt       DateTime
+  endAt         DateTime
+  mode          ActivityMode
+  visibility    ActivityVisibility   @default(PUBLIC)
+  capacity      Int
+  approved      Boolean              @default(false)
+  isActive      Boolean              @default(true)
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+  categoryId    String
+  organizerId   String
+  category      Category             @relation(fields: [categoryId], references: [id])
+  organizer     User                 @relation("OrganizerActivities", fields: [organizerId], references: [id])
+  registrations ActivityRegistration[]
+  agendaItems   AgendaItem[]
+
+  @@index([city, startAt])
+  @@index([categoryId])
+}
+
+model ActivityRegistration {
+  id         String             @id @default(uuid())
+  userId     String
+  activityId String
+  status     RegistrationStatus @default(REGISTERED)
+  reminderAt DateTime?
+  createdAt  DateTime           @default(now())
+  user       User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  activity   Activity           @relation(fields: [activityId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, activityId])
+  @@index([activityId])
+}
+
+model Post {
+  id        String     @id @default(uuid())
+  authorId  String
+  content   String
+  images    String[]   @default([])
+  isHidden  Boolean    @default(false)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  author    User       @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  comments  Comment[]
+  reactions Reaction[]
+}
+
+model Comment {
+  id        String   @id @default(uuid())
+  postId    String
+  authorId  String
+  content   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  author    User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+}
+
+model Reaction {
+  id        String       @id @default(uuid())
+  postId    String
+  userId    String
+  type      ReactionType
+  createdAt DateTime     @default(now())
+  post      Post         @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([postId, userId])
+}
+
+model Recommendation {
+  id         String   @id @default(uuid())
+  fromUserId String
+  toUserId   String
+  message    String
+  createdAt  DateTime @default(now())
+  fromUser   User     @relation("RecommendationsSent", fields: [fromUserId], references: [id], onDelete: Cascade)
+  toUser     User     @relation("RecommendationsReceived", fields: [toUserId], references: [id], onDelete: Cascade)
+}
+
+model AgendaItem {
+  id               String    @id @default(uuid())
+  userId           String
+  title            String
+  description      String?
+  startsAt         DateTime
+  endsAt           DateTime
+  reminderAt       DateTime?
+  sourceActivityId String?
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sourceActivity   Activity? @relation(fields: [sourceActivityId], references: [id], onDelete: SetNull)
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String
+  title     String
+  message   String
+  type      String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead])
+}
+
+model PasswordResetToken {
+  id        String   @id @default(uuid())
+  userId    String
+  token     String   @unique
+  expiresAt DateTime
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}

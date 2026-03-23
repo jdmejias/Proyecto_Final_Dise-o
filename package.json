@@ -1,0 +1,30 @@
+{
+  "name": "proyecto_final_dise-o",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Club 55+ / Comunidad 55+ monorepo",
+  "scripts": {
+    "dev:web": "npm run dev --workspace web",
+    "dev:api": "npm run start:dev --workspace api",
+    "build": "npm run build --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present",
+    "prisma:generate": "npm run prisma:generate --workspace api",
+    "prisma:migrate": "npm run prisma:migrate --workspace api",
+    "prisma:seed": "npm run prisma:seed --workspace api"
+  },
+  "workspaces": [
+    "apps/api",
+    "apps/web"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jdmejias/Proyecto_Final_Dise-o.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "bugs": {
+    "url": "https://github.com/jdmejias/Proyecto_Final_Dise-o/issues"
+  },
+  "homepage": "https://github.com/jdmejias/Proyecto_Final_Dise-o#readme"
+}
